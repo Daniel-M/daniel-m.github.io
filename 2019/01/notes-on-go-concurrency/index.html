@@ -30,7 +30,7 @@
 	<meta property="og:type" content="article">
 		<meta property="article:section" content="posts">
 		<meta property="article:published_time" content="2019-01-01T22:30:51-05:00">
-		<meta property="article:modified_time" content="2026-11-19T19:28:36-05:00">
+		<meta property="article:modified_time" content="2026-12-30T23:26:51-05:00">
 		<meta property="article:tag" content="Concurrency">
 		<meta property="article:tag" content="Goroutines">
 
@@ -65,7 +65,7 @@
  
   
     
-    <link rel="stylesheet" href="/css/custom.min.235ef682c057b8d526cf2927a05ee1c85ab9db5415c890b38c0fddeef084b245.css" integrity="sha256-I172gsBXuNUmzyknoF7hyFq521QVyJCzjA/d7vCEskU=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="/css/custom.min.b16bc78f5ea700ac9fad0825697d54da922b2e6704aed009e989bc166ea18a2d.css" integrity="sha256-sWvHj16nAKyfrQglaX1U2pIrLmcErtAJ6Ym8Fm6hii0=" crossorigin="anonymous" media="screen" />
   
 
 
@@ -202,9 +202,11 @@
           </div>
           <ul class="tldr-list">
             
-              <li>Goroutines are lightweight threads managed by the Go runtime.</li>
+              <li>Concurrency fundamentals: shared memory, message passing, threads, and primitives</li>
             
-              <li><code>sync.WaitGroup</code> lets the program wait until goroutines finish.</li>
+              <li>Go&rsquo;s lightweight goroutines for concurrent execution</li>
+            
+              <li>Synchronizing multiple goroutines with sync.WaitGroup</li>
             
           </ul>
         </aside>
@@ -299,9 +301,9 @@ responsible for assigning resources to a given work (a set of instructions to be
 the execution of a concurrent routine. A goroutine is a lightweight thread managed by the Go runtime, and
 run in the same address space of the &ldquo;parent&rdquo; process, so access to shared memory must be synchronized.</p>
 <p>To spawn go routines, Go uses the reserved word <code>go</code>. For instance,</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>fmt.Printf(&#34;hello &#34;)
-</span></span><span style="display:flex;"><span>go LauchThisConcurrently()
-</span></span><span style="display:flex;"><span>fmt.Printf(&#34;world&#34;)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>fmt.Printf(&#34;hello &#34;)
+</span></span><span style="display:flex"><span>go LauchThisConcurrently()
+</span></span><span style="display:flex"><span>fmt.Printf(&#34;world&#34;)
 </span></span></code></pre></div><p>Would print <code>&quot;hello world&quot;</code> with no delay between words since the <code>LauchThisConcurrently</code> function call
 will be execute concurrently. But, how do we synchronize jobs performed by go routines? we can use WaitGroups</p>
 <h3 id="exploring-syncwaitgroup">
@@ -315,82 +317,82 @@ will be execute concurrently. But, how do we synchronize jobs performed by go ro
 <ol>
 <li><a href="https://play.golang.org/p/EdyHKFb0qzf"  class="external-link" target="_blank" rel="noopener">https://play.golang.org/p/EdyHKFb0qzf</a></li>
 </ol>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-go" data-lang="go"><span style="display:flex;"><span><span style="color:#ff79c6">package</span> main
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#ff79c6">import</span> (
-</span></span><span style="display:flex;"><span>	<span style="color:#f1fa8c">&#34;fmt&#34;</span>
-</span></span><span style="display:flex;"><span>)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#8be9fd;font-style:italic">func</span> <span style="color:#50fa7b">Concurrent</span>() {
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">for</span> i <span style="color:#ff79c6">:=</span> <span style="color:#bd93f9">0</span>; i &lt; <span style="color:#bd93f9">5</span>; i<span style="color:#ff79c6">++</span> {
-</span></span><span style="display:flex;"><span>		fmt.<span style="color:#50fa7b">Println</span>(<span style="color:#f1fa8c">&#34;Concurrent count&#34;</span>, i)
-</span></span><span style="display:flex;"><span>	}
-</span></span><span style="display:flex;"><span>}
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#8be9fd;font-style:italic">func</span> <span style="color:#50fa7b">main</span>() {
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">go</span> <span style="color:#50fa7b">Concurrent</span>()
-</span></span><span style="display:flex;"><span>	fmt.<span style="color:#50fa7b">Println</span>(<span style="color:#f1fa8c">&#34;Hello, playground&#34;</span>)
-</span></span><span style="display:flex;"><span>}
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-go" data-lang="go"><span style="display:flex"><span><span style="color:#ff79c6">package</span> main
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#ff79c6">import</span> (
+</span></span><span style="display:flex"><span>	<span style="color:#f1fa8c">&#34;fmt&#34;</span>
+</span></span><span style="display:flex"><span>)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#8be9fd;font-style:italic">func</span> <span style="color:#50fa7b">Concurrent</span>() {
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">for</span> i <span style="color:#ff79c6">:=</span> <span style="color:#bd93f9">0</span>; i &lt; <span style="color:#bd93f9">5</span>; i<span style="color:#ff79c6">++</span> {
+</span></span><span style="display:flex"><span>		fmt.<span style="color:#50fa7b">Println</span>(<span style="color:#f1fa8c">&#34;Concurrent count&#34;</span>, i)
+</span></span><span style="display:flex"><span>	}
+</span></span><span style="display:flex"><span>}
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#8be9fd;font-style:italic">func</span> <span style="color:#50fa7b">main</span>() {
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">go</span> <span style="color:#50fa7b">Concurrent</span>()
+</span></span><span style="display:flex"><span>	fmt.<span style="color:#50fa7b">Println</span>(<span style="color:#f1fa8c">&#34;Hello, playground&#34;</span>)
+</span></span><span style="display:flex"><span>}
 </span></span></code></pre></div><p>As you see, the playground exits without showing anything on the execution of the go routine.
 If we want to actually wait for the execution, we would need to instance a wait group <code>sync.WaitGroup</code>. Consider the following modification to our code,</p>
 <ol start="2">
 <li><a href="https://play.golang.org/p/QrFtBfhI6hL"  class="external-link" target="_blank" rel="noopener">https://play.golang.org/p/QrFtBfhI6hL</a></li>
 </ol>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex;"><span>package main
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>import (
-</span></span><span style="display:flex;"><span>	<span style="color:#f1fa8c">&#34;fmt&#34;</span>
-</span></span><span style="display:flex;"><span>	<span style="color:#f1fa8c">&#34;sync&#34;</span>
-</span></span><span style="display:flex;"><span>)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#ff79c6">func</span> Concurrent(wg <span style="color:#ff79c6">*</span>sync<span style="color:#ff79c6">.</span>WaitGroup) {
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">for</span> i :<span style="color:#ff79c6">=</span> <span style="color:#bd93f9">0</span>; i <span style="color:#ff79c6">&lt;</span> <span style="color:#bd93f9">5</span>; i<span style="color:#ff79c6">++</span> {
-</span></span><span style="display:flex;"><span>		fmt<span style="color:#ff79c6">.</span>Println(<span style="color:#f1fa8c">&#34;Concurrent count&#34;</span>, i)
-</span></span><span style="display:flex;"><span>	}
-</span></span><span style="display:flex;"><span>	wg<span style="color:#ff79c6">.</span>Done()
-</span></span><span style="display:flex;"><span>}
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#ff79c6">func</span> main() {
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">var</span> wg sync<span style="color:#ff79c6">.</span>WaitGroup
-</span></span><span style="display:flex;"><span>	wg<span style="color:#ff79c6">.</span>Add(<span style="color:#bd93f9">1</span>)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>	go Concurrent(<span style="color:#ff79c6">&amp;</span>wg)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>	fmt<span style="color:#ff79c6">.</span>Println(<span style="color:#f1fa8c">&#34;Hello, playground&#34;</span>)
-</span></span><span style="display:flex;"><span>	wg<span style="color:#ff79c6">.</span>Wait()
-</span></span><span style="display:flex;"><span>}
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex"><span>package main
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>import (
+</span></span><span style="display:flex"><span>	<span style="color:#f1fa8c">&#34;fmt&#34;</span>
+</span></span><span style="display:flex"><span>	<span style="color:#f1fa8c">&#34;sync&#34;</span>
+</span></span><span style="display:flex"><span>)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#ff79c6">func</span> Concurrent(wg <span style="color:#ff79c6">*</span>sync<span style="color:#ff79c6">.</span>WaitGroup) {
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">for</span> i :<span style="color:#ff79c6">=</span> <span style="color:#bd93f9">0</span>; i <span style="color:#ff79c6">&lt;</span> <span style="color:#bd93f9">5</span>; i<span style="color:#ff79c6">++</span> {
+</span></span><span style="display:flex"><span>		fmt<span style="color:#ff79c6">.</span>Println(<span style="color:#f1fa8c">&#34;Concurrent count&#34;</span>, i)
+</span></span><span style="display:flex"><span>	}
+</span></span><span style="display:flex"><span>	wg<span style="color:#ff79c6">.</span>Done()
+</span></span><span style="display:flex"><span>}
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#ff79c6">func</span> main() {
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">var</span> wg sync<span style="color:#ff79c6">.</span>WaitGroup
+</span></span><span style="display:flex"><span>	wg<span style="color:#ff79c6">.</span>Add(<span style="color:#bd93f9">1</span>)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>	go Concurrent(<span style="color:#ff79c6">&amp;</span>wg)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>	fmt<span style="color:#ff79c6">.</span>Println(<span style="color:#f1fa8c">&#34;Hello, playground&#34;</span>)
+</span></span><span style="display:flex"><span>	wg<span style="color:#ff79c6">.</span>Wait()
+</span></span><span style="display:flex"><span>}
 </span></span></code></pre></div><p>Now, we have a <code>sync.WaitGroup</code> which upon calling <code>wg.Add(1)</code> we are telling it that he should wait for the end of the execution of a go-routine, &ndash;one, sice we did <code>wg.Add(1)</code>&ndash;, all the execution will lock at <code>wg.Wait()</code> and continue once all go-routines end.</p>
 <p>Thus, we can do something more advanced like,</p>
 <ol start="3">
 <li><a href="https://play.golang.org/p/fASebuJ_07N"  class="external-link" target="_blank" rel="noopener">https://play.golang.org/p/fASebuJ_07N</a></li>
 </ol>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex;"><span>package main
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>import (
-</span></span><span style="display:flex;"><span>	<span style="color:#f1fa8c">&#34;fmt&#34;</span>
-</span></span><span style="display:flex;"><span>	<span style="color:#f1fa8c">&#34;sync&#34;</span>
-</span></span><span style="display:flex;"><span>)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#ff79c6">func</span> Concurrent(wg <span style="color:#ff79c6">*</span>sync<span style="color:#ff79c6">.</span>WaitGroup, id int) {
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">for</span> i :<span style="color:#ff79c6">=</span> <span style="color:#bd93f9">0</span>; i <span style="color:#ff79c6">&lt;</span> <span style="color:#bd93f9">5</span>; i<span style="color:#ff79c6">++</span> {
-</span></span><span style="display:flex;"><span>		fmt<span style="color:#ff79c6">.</span>Printf(<span style="color:#f1fa8c">&#34;</span><span style="color:#f1fa8c">%d</span><span style="color:#f1fa8c"> worker, counting </span><span style="color:#f1fa8c">%d</span><span style="color:#f1fa8c">\n</span><span style="color:#f1fa8c">&#34;</span>, id, i)
-</span></span><span style="display:flex;"><span>	}
-</span></span><span style="display:flex;"><span>	wg<span style="color:#ff79c6">.</span>Done()
-</span></span><span style="display:flex;"><span>}
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#ff79c6">func</span> main() {
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">var</span> workers <span style="color:#ff79c6">=</span> <span style="color:#bd93f9">3</span>
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">var</span> wg sync<span style="color:#ff79c6">.</span>WaitGroup
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>	wg<span style="color:#ff79c6">.</span>Add(workers)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>	<span style="color:#ff79c6">for</span> i :<span style="color:#ff79c6">=</span> <span style="color:#bd93f9">0</span>; i <span style="color:#ff79c6">&lt;</span> workers; i<span style="color:#ff79c6">++</span> {
-</span></span><span style="display:flex;"><span>		go Concurrent(<span style="color:#ff79c6">&amp;</span>wg, i)
-</span></span><span style="display:flex;"><span>	}
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>	fmt<span style="color:#ff79c6">.</span>Println(<span style="color:#f1fa8c">&#34;Hello, playground&#34;</span>)
-</span></span><span style="display:flex;"><span>	wg<span style="color:#ff79c6">.</span>Wait()
-</span></span><span style="display:flex;"><span>}
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex"><span>package main
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>import (
+</span></span><span style="display:flex"><span>	<span style="color:#f1fa8c">&#34;fmt&#34;</span>
+</span></span><span style="display:flex"><span>	<span style="color:#f1fa8c">&#34;sync&#34;</span>
+</span></span><span style="display:flex"><span>)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#ff79c6">func</span> Concurrent(wg <span style="color:#ff79c6">*</span>sync<span style="color:#ff79c6">.</span>WaitGroup, id int) {
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">for</span> i :<span style="color:#ff79c6">=</span> <span style="color:#bd93f9">0</span>; i <span style="color:#ff79c6">&lt;</span> <span style="color:#bd93f9">5</span>; i<span style="color:#ff79c6">++</span> {
+</span></span><span style="display:flex"><span>		fmt<span style="color:#ff79c6">.</span>Printf(<span style="color:#f1fa8c">&#34;</span><span style="color:#f1fa8c">%d</span><span style="color:#f1fa8c"> worker, counting </span><span style="color:#f1fa8c">%d</span><span style="color:#f1fa8c">\n</span><span style="color:#f1fa8c">&#34;</span>, id, i)
+</span></span><span style="display:flex"><span>	}
+</span></span><span style="display:flex"><span>	wg<span style="color:#ff79c6">.</span>Done()
+</span></span><span style="display:flex"><span>}
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#ff79c6">func</span> main() {
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">var</span> workers <span style="color:#ff79c6">=</span> <span style="color:#bd93f9">3</span>
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">var</span> wg sync<span style="color:#ff79c6">.</span>WaitGroup
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>	wg<span style="color:#ff79c6">.</span>Add(workers)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>	<span style="color:#ff79c6">for</span> i :<span style="color:#ff79c6">=</span> <span style="color:#bd93f9">0</span>; i <span style="color:#ff79c6">&lt;</span> workers; i<span style="color:#ff79c6">++</span> {
+</span></span><span style="display:flex"><span>		go Concurrent(<span style="color:#ff79c6">&amp;</span>wg, i)
+</span></span><span style="display:flex"><span>	}
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>	fmt<span style="color:#ff79c6">.</span>Println(<span style="color:#f1fa8c">&#34;Hello, playground&#34;</span>)
+</span></span><span style="display:flex"><span>	wg<span style="color:#ff79c6">.</span>Wait()
+</span></span><span style="display:flex"><span>}
 </span></span></code></pre></div><hr>
 <h2 id="resources">
   Resources

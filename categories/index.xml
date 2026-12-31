@@ -10,9 +10,23 @@
 		
 		
 		
-			<lastBuildDate>Fri, 20 Nov 2026 00:16:16 -0500</lastBuildDate>
+			<lastBuildDate>Thu, 31 Dec 2026 02:40:18 -0500</lastBuildDate>
 		
 			<atom:link href="https://daniel-m.github.io/categories/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Blog &amp; Personal</title>
+				<link>https://daniel-m.github.io/categories/blog--personal/</link>
+				<pubDate>Wed, 30 Dec 2026 14:39:54 -0500</pubDate>
+				<guid>https://daniel-m.github.io/categories/blog--personal/</guid>
+				<description></description>
+			</item>
+			<item>
+				<title>Notes</title>
+				<link>https://daniel-m.github.io/categories/notes/</link>
+				<pubDate>Wed, 30 Dec 2026 14:39:54 -0500</pubDate>
+				<guid>https://daniel-m.github.io/categories/notes/</guid>
+				<description></description>
+			</item>
 			<item>
 				<title>Web Development</title>
 				<link>https://daniel-m.github.io/categories/web-development/</link>
@@ -28,24 +42,10 @@
 				<description></description>
 			</item>
 			<item>
-				<title>Notes</title>
-				<link>https://daniel-m.github.io/categories/notes/</link>
-				<pubDate>Tue, 17 Nov 2026 17:30:40 -0500</pubDate>
-				<guid>https://daniel-m.github.io/categories/notes/</guid>
-				<description></description>
-			</item>
-			<item>
 				<title>Projects</title>
 				<link>https://daniel-m.github.io/categories/projects/</link>
 				<pubDate>Thu, 13 Aug 2026 18:44:29 -0500</pubDate>
 				<guid>https://daniel-m.github.io/categories/projects/</guid>
-				<description></description>
-			</item>
-			<item>
-				<title>Blog &amp; Personal</title>
-				<link>https://daniel-m.github.io/categories/blog--personal/</link>
-				<pubDate>Wed, 05 Aug 2026 13:20:49 -0500</pubDate>
-				<guid>https://daniel-m.github.io/categories/blog--personal/</guid>
 				<description></description>
 			</item>
 			<item>

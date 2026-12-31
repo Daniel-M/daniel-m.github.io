@@ -30,7 +30,7 @@
 	<meta property="og:type" content="article">
 		<meta property="article:section" content="posts">
 		<meta property="article:published_time" content="2019-11-12T17:51:16-05:00">
-		<meta property="article:modified_time" content="2026-11-19T19:28:36-05:00">
+		<meta property="article:modified_time" content="2026-12-30T23:27:10-05:00">
 		<meta property="article:tag" content="Linux">
 		<meta property="article:tag" content="Nvidia">
 		<meta property="article:tag" content="Drivers">
@@ -66,7 +66,7 @@
  
   
     
-    <link rel="stylesheet" href="/css/custom.min.235ef682c057b8d526cf2927a05ee1c85ab9db5415c890b38c0fddeef084b245.css" integrity="sha256-I172gsBXuNUmzyknoF7hyFq521QVyJCzjA/d7vCEskU=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="/css/custom.min.b16bc78f5ea700ac9fad0825697d54da922b2e6704aed009e989bc166ea18a2d.css" integrity="sha256-sWvHj16nAKyfrQglaX1U2pIrLmcErtAJ6Ym8Fm6hii0=" crossorigin="anonymous" media="screen" />
   
 
 
@@ -205,9 +205,11 @@
           </div>
           <ul class="tldr-list">
             
-              <li>NVIDIA Optimus pairs an Intel GPU with an NVIDIA GPU in one laptop.</li>
+              <li>How I got my NVIDIA Optimus GPU working on Debian Testing</li>
             
-              <li>Bumblebee, module blacklists and on/off scripts make the NVIDIA card work on Debian Testing.</li>
+              <li>Using Bumblebee, modprobe blacklists, and custom scripts to toggle the GPU</li>
+            
+              <li>A systemd service locks the card on shutdown for better power saving</li>
             
           </ul>
         </aside>
@@ -236,41 +238,41 @@
   </a>
 </h2>
 <p>First of all, you need to check that your system is optimus compatible by checking which graphic cards you have</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>$ lspci | grep -i VGA
-</span></span><span style="display:flex;"><span># Should output something like
-</span></span><span style="display:flex;"><span>00:02.0 VGA compatible controller: Intel Corporation UHD Graphics 630 (Mobile)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>$ lspci | grep -i VGA
+</span></span><span style="display:flex"><span># Should output something like
+</span></span><span style="display:flex"><span>00:02.0 VGA compatible controller: Intel Corporation UHD Graphics 630 (Mobile)
 </span></span></code></pre></div><p>And then</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>$ lspci | grep -i 3D
-</span></span><span style="display:flex;"><span># Should output something like
-</span></span><span style="display:flex;"><span>01:00.0 3D controller: NVIDIA Corporation GP107M [GeForce GTX 1050 Ti Mobile] (rev a1)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>$ lspci | grep -i 3D
+</span></span><span style="display:flex"><span># Should output something like
+</span></span><span style="display:flex"><span>01:00.0 3D controller: NVIDIA Corporation GP107M [GeForce GTX 1050 Ti Mobile] (rev a1)
 </span></span></code></pre></div><p>So, you have two graphic units. In my case, an Intel Graphics Card, and the Nvidia GPU.</p>
 <p><em>Spoiler Alert!</em>: Installing just the nvidia drivers might work, but is not the essence of having an optimus system. As a fallback alternative I&rsquo;ve been running manually installed nvidia drivers for my laptop and is not the most energy saving solution</p>
 <p>In order to check the GLX implementation we need to install <code>mesa-utils</code> since they include the <code>glxinfo</code> command,</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>$ glxinfo | grep OpenGL
-</span></span><span style="display:flex;"><span># Should output something like
-</span></span><span style="display:flex;"><span>OpenGL vendor string: Intel Open Source Technology Center
-</span></span><span style="display:flex;"><span>OpenGL renderer string: Mesa DRI Intel(R) UHD Graphics 630 (Coffeelake 3x8 GT2) 
-</span></span><span style="display:flex;"><span>OpenGL core profile version string: 4.5 (Core Profile) Mesa 19.2.3
-</span></span><span style="display:flex;"><span>OpenGL core profile shading language version string: 4.50
-</span></span><span style="display:flex;"><span>OpenGL core profile context flags: (none)
-</span></span><span style="display:flex;"><span>OpenGL core profile profile mask: core profile
-</span></span><span style="display:flex;"><span>OpenGL core profile extensions:
-</span></span><span style="display:flex;"><span>OpenGL version string: 3.0 Mesa 19.2.3
-</span></span><span style="display:flex;"><span>OpenGL shading language version string: 1.30
-</span></span><span style="display:flex;"><span>OpenGL context flags: (none)
-</span></span><span style="display:flex;"><span>OpenGL extensions:
-</span></span><span style="display:flex;"><span>OpenGL ES profile version string: OpenGL ES 3.2 Mesa 19.2.3
-</span></span><span style="display:flex;"><span>OpenGL ES profile shading language version string: OpenGL ES GLSL ES 3.20
-</span></span><span style="display:flex;"><span>OpenGL ES profile extensions:
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>$ glxinfo | grep OpenGL
+</span></span><span style="display:flex"><span># Should output something like
+</span></span><span style="display:flex"><span>OpenGL vendor string: Intel Open Source Technology Center
+</span></span><span style="display:flex"><span>OpenGL renderer string: Mesa DRI Intel(R) UHD Graphics 630 (Coffeelake 3x8 GT2) 
+</span></span><span style="display:flex"><span>OpenGL core profile version string: 4.5 (Core Profile) Mesa 19.2.3
+</span></span><span style="display:flex"><span>OpenGL core profile shading language version string: 4.50
+</span></span><span style="display:flex"><span>OpenGL core profile context flags: (none)
+</span></span><span style="display:flex"><span>OpenGL core profile profile mask: core profile
+</span></span><span style="display:flex"><span>OpenGL core profile extensions:
+</span></span><span style="display:flex"><span>OpenGL version string: 3.0 Mesa 19.2.3
+</span></span><span style="display:flex"><span>OpenGL shading language version string: 1.30
+</span></span><span style="display:flex"><span>OpenGL context flags: (none)
+</span></span><span style="display:flex"><span>OpenGL extensions:
+</span></span><span style="display:flex"><span>OpenGL ES profile version string: OpenGL ES 3.2 Mesa 19.2.3
+</span></span><span style="display:flex"><span>OpenGL ES profile shading language version string: OpenGL ES GLSL ES 3.20
+</span></span><span style="display:flex"><span>OpenGL ES profile extensions:
 </span></span></code></pre></div><p>Now, lets install <a href="https://wiki.debian.org/Bumblebee"  class="external-link" target="_blank" rel="noopener">bumblebee</a> with the nvidia drivers. Bumblebee aims to provide support for NVIDIA Optimus laptops for GNU/Linux distributions.</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>sudo apt install nvidia-driver bumblebee-nvidia primus libgl1-nvidia-glx nvidia-smi
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>sudo apt install nvidia-driver bumblebee-nvidia primus libgl1-nvidia-glx nvidia-smi
 </span></span></code></pre></div><p>Now, we can check that <code>optirun</code> passes the execution to the nvidia card</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>optirun glxinfo | grep OpenGL
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>optirun glxinfo | grep OpenGL
 </span></span></code></pre></div><p>I won&rsquo;t tell you that things worked straightforward, the first time I ran this I got:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex;"><span><span style="color:#ff79c6">$</span> optirun glxinfo <span style="color:#ff79c6">|</span> grep OpenGL
-</span></span><span style="display:flex;"><span>[<span style="color:#bd93f9">23794.793713</span>] [ERROR]Cannot access secondary GPU <span style="color:#ff79c6">-</span> error: Could <span style="color:#ff79c6">not</span> <span style="color:#8be9fd;font-style:italic">load</span> GPU driver
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>[<span style="color:#bd93f9">23794.793750</span>] [ERROR]Aborting because fallback start is disabled<span style="color:#ff79c6">.</span>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex"><span><span style="color:#ff79c6">$</span> optirun glxinfo <span style="color:#ff79c6">|</span> grep OpenGL
+</span></span><span style="display:flex"><span>[<span style="color:#bd93f9">23794.793713</span>] [ERROR]Cannot access secondary GPU <span style="color:#ff79c6">-</span> error: Could <span style="color:#ff79c6">not</span> <span style="color:#8be9fd;font-style:italic">load</span> GPU driver
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>[<span style="color:#bd93f9">23794.793750</span>] [ERROR]Aborting because fallback start is disabled<span style="color:#ff79c6">.</span>
 </span></span></code></pre></div><p>Here&rsquo;s where the adventure begins, and I feel really thankful with the people of the Arch Linux community (see the resources below)</p>
 <h2 id="dessert">
   Dessert
@@ -281,7 +283,7 @@
 </h2>
 <p>Here comes the tricky part. I&rsquo;ll be adding almost <em>ad literam</em> what&rsquo;ve found on the arch linux forum. There is not really much to elaborate here.</p>
 <p>In order to verify the performnace, we need to install two additional things</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span># apt install tlp powertop
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span># apt install tlp powertop
 </span></span></code></pre></div><p>And perform the following configurations</p>
 <h3 id="etcdefaulttlp">
   <code>/etc/default/tlp</code>
@@ -291,7 +293,7 @@
   </a>
 </h3>
 <p>Add GPU to TLP with variable <code>RUNTIME_PM_BLACKLIST</code> at <code>/etc/default/tlp</code>. To that end we need the slot for the nvidia card (the <code>01:00.0</code> when one does lspci over the nvidia)</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>RUNTIME_PM_BLACKLIST=&#34;01:00.0&#34;
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>RUNTIME_PM_BLACKLIST=&#34;01:00.0&#34;
 </span></span></code></pre></div><h3 id="etcbumblebeebumblebeeconf">
   <code>/etc/bumblebee/bumblebee.conf</code>
   <a class="heading-link" href="#etcbumblebeebumblebeeconf">
@@ -299,9 +301,9 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>Driver=nvidia
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>Driver=nvidia
 </span></span></code></pre></div><p>And in nvidia section:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>PMMethod=none
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>PMMethod=none
 </span></span></code></pre></div><h3 id="etctempfilesdnvidia_pmconf">
   <code>/etc/tempfiles.d/nvidia_pm.conf</code>
   <a class="heading-link" href="#etctempfilesdnvidia_pmconf">
@@ -310,7 +312,7 @@
   </a>
 </h3>
 <p>Allow gpu to poweroff on boot</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>w /sys/bus/pci/devices/0000:01:00.0/power/control - - - - auto
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>w /sys/bus/pci/devices/0000:01:00.0/power/control - - - - auto
 </span></span></code></pre></div><h3 id="etcx11xorgconfd01-noautogpuconf">
   <code>/etc/X11/xorg.conf.d/01-noautogpu.conf</code>
   <a class="heading-link" href="#etcx11xorgconfd01-noautogpuconf">
@@ -318,9 +320,9 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>Section &#34;ServerFlags&#34;
-</span></span><span style="display:flex;"><span>	Option &#34;AutoAddGPU&#34; &#34;off&#34;
-</span></span><span style="display:flex;"><span>EndSection
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>Section &#34;ServerFlags&#34;
+</span></span><span style="display:flex"><span>	Option &#34;AutoAddGPU&#34; &#34;off&#34;
+</span></span><span style="display:flex"><span>EndSection
 </span></span></code></pre></div><h3 id="etcx11xorgconfd20-intelconf">
   <code>/etc/X11/xorg.conf.d/20-intel.conf</code>
   <a class="heading-link" href="#etcx11xorgconfd20-intelconf">
@@ -328,10 +330,10 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>Section &#34;Device&#34;
-</span></span><span style="display:flex;"><span> Identifier  &#34;Intel Graphics&#34;
-</span></span><span style="display:flex;"><span> Driver      &#34;modesetting&#34;
-</span></span><span style="display:flex;"><span>EndSection
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>Section &#34;Device&#34;
+</span></span><span style="display:flex"><span> Identifier  &#34;Intel Graphics&#34;
+</span></span><span style="display:flex"><span> Driver      &#34;modesetting&#34;
+</span></span><span style="display:flex"><span>EndSection
 </span></span></code></pre></div><h2 id="create-blacklist-files">
   Create blacklist files
   <a class="heading-link" href="#create-blacklist-files">
@@ -346,17 +348,17 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>blacklist nouveau
-</span></span><span style="display:flex;"><span>blacklist rivafb
-</span></span><span style="display:flex;"><span>blacklist nvidiafb
-</span></span><span style="display:flex;"><span>blacklist rivatv
-</span></span><span style="display:flex;"><span>blacklist nv
-</span></span><span style="display:flex;"><span>blacklist nvidia
-</span></span><span style="display:flex;"><span>blacklist nvidia-drm
-</span></span><span style="display:flex;"><span>blacklist nvidia-modeset
-</span></span><span style="display:flex;"><span>blacklist nvidia-uvm
-</span></span><span style="display:flex;"><span>blacklist ipmi_msghandler
-</span></span><span style="display:flex;"><span>blacklist ipmi_devintf 
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>blacklist nouveau
+</span></span><span style="display:flex"><span>blacklist rivafb
+</span></span><span style="display:flex"><span>blacklist nvidiafb
+</span></span><span style="display:flex"><span>blacklist rivatv
+</span></span><span style="display:flex"><span>blacklist nv
+</span></span><span style="display:flex"><span>blacklist nvidia
+</span></span><span style="display:flex"><span>blacklist nvidia-drm
+</span></span><span style="display:flex"><span>blacklist nvidia-modeset
+</span></span><span style="display:flex"><span>blacklist nvidia-uvm
+</span></span><span style="display:flex"><span>blacklist ipmi_msghandler
+</span></span><span style="display:flex"><span>blacklist ipmi_devintf 
 </span></span></code></pre></div><h3 id="etcmodprobeddisable-ipmiconf">
   <code>/etc/modprobe.d/disable-ipmi.conf</code>
   <a class="heading-link" href="#etcmodprobeddisable-ipmiconf">
@@ -365,8 +367,8 @@
   </a>
 </h3>
 <p>These modules are loaded together with nvidia and block its unloading. I do not need <a href="https://en.wikipedia.org/wiki/Intelligent_Platform_Management_Interface"  class="external-link" target="_blank" rel="noopener">ipmi</a> therefore I simply disabled this functionality.</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>install ipmi_msghandler /usr/bin/false
-</span></span><span style="display:flex;"><span>install ipmi_devintf /usr/bin/false
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>install ipmi_msghandler /usr/bin/false
+</span></span><span style="display:flex"><span>install ipmi_devintf /usr/bin/false
 </span></span></code></pre></div><h3 id="etcmodprobeddisable-nvidiaconf">
   <code>/etc/modprobe.d/disable-nvidia.conf</code>
   <a class="heading-link" href="#etcmodprobeddisable-nvidiaconf">
@@ -374,7 +376,7 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>install nvidia /bin/false
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>install nvidia /bin/false
 </span></span></code></pre></div><h3 id="create-gpu-management-scripts">
   Create GPU management scripts
   <a class="heading-link" href="#create-gpu-management-scripts">
@@ -391,18 +393,18 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h4>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#ff79c6">#!/bin/sh
-</span></span></span><span style="display:flex;"><span><span style="color:#6272a4"># allow to load nvidia module</span>
-</span></span><span style="display:flex;"><span>mv /etc/modprobe.d/disable-nvidia.conf /etc/modprobe.d/disable-nvidia.conf.disable
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#6272a4"># remove NVIDIA card (currently in power/control = auto)</span>
-</span></span><span style="display:flex;"><span><span style="color:#8be9fd;font-style:italic">echo</span> -n <span style="color:#bd93f9">1</span> &gt; /sys/bus/pci/devices/0000<span style="color:#f1fa8c">\:</span>01<span style="color:#f1fa8c">\:</span>00.0/remove
-</span></span><span style="display:flex;"><span>sleep <span style="color:#bd93f9">1</span>
-</span></span><span style="display:flex;"><span><span style="color:#6272a4"># change PCIe power control</span>
-</span></span><span style="display:flex;"><span><span style="color:#8be9fd;font-style:italic">echo</span> -n on &gt; /sys/bus/pci/devices/0000<span style="color:#f1fa8c">\:</span>00<span style="color:#f1fa8c">\:</span>01.0/power/control
-</span></span><span style="display:flex;"><span>sleep <span style="color:#bd93f9">1</span>
-</span></span><span style="display:flex;"><span><span style="color:#6272a4"># rescan for NVIDIA card (defaults to power/control = on)</span>
-</span></span><span style="display:flex;"><span><span style="color:#8be9fd;font-style:italic">echo</span> -n <span style="color:#bd93f9">1</span> &gt; /sys/bus/pci/rescan
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-bash" data-lang="bash"><span style="display:flex"><span><span style="color:#ff79c6">#!/bin/sh
+</span></span></span><span style="display:flex"><span><span style="color:#6272a4"># allow to load nvidia module</span>
+</span></span><span style="display:flex"><span>mv /etc/modprobe.d/disable-nvidia.conf /etc/modprobe.d/disable-nvidia.conf.disable
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span><span style="color:#6272a4"># remove NVIDIA card (currently in power/control = auto)</span>
+</span></span><span style="display:flex"><span><span style="color:#8be9fd;font-style:italic">echo</span> -n <span style="color:#bd93f9">1</span> &gt; /sys/bus/pci/devices/0000<span style="color:#f1fa8c">\:</span>01<span style="color:#f1fa8c">\:</span>00.0/remove
+</span></span><span style="display:flex"><span>sleep <span style="color:#bd93f9">1</span>
+</span></span><span style="display:flex"><span><span style="color:#6272a4"># change PCIe power control</span>
+</span></span><span style="display:flex"><span><span style="color:#8be9fd;font-style:italic">echo</span> -n on &gt; /sys/bus/pci/devices/0000<span style="color:#f1fa8c">\:</span>00<span style="color:#f1fa8c">\:</span>01.0/power/control
+</span></span><span style="display:flex"><span>sleep <span style="color:#bd93f9">1</span>
+</span></span><span style="display:flex"><span><span style="color:#6272a4"># rescan for NVIDIA card (defaults to power/control = on)</span>
+</span></span><span style="display:flex"><span><span style="color:#8be9fd;font-style:italic">echo</span> -n <span style="color:#bd93f9">1</span> &gt; /sys/bus/pci/rescan
 </span></span></code></pre></div><h4 id="disablegpush">
   disableGpu.sh
   <a class="heading-link" href="#disablegpush">
@@ -410,20 +412,20 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h4>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex;"><span>modprobe <span style="color:#ff79c6">-</span>r nvidia_drm
-</span></span><span style="display:flex;"><span>modprobe <span style="color:#ff79c6">-</span>r nvidia_uvm
-</span></span><span style="display:flex;"><span>modprobe <span style="color:#ff79c6">-</span>r nvidia_modeset
-</span></span><span style="display:flex;"><span>modprobe <span style="color:#ff79c6">-</span>r nvidia
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#6272a4"># change NVIDIA card power control</span>
-</span></span><span style="display:flex;"><span>echo <span style="color:#ff79c6">-</span>n auto <span style="color:#ff79c6">&gt;</span> <span style="color:#ff79c6">/</span>sys<span style="color:#ff79c6">/</span>bus<span style="color:#ff79c6">/</span>pci<span style="color:#ff79c6">/</span>devices<span style="color:#ff79c6">/</span><span style="color:#bd93f9">0000</span>\:<span style="color:#bd93f9">01</span>\:<span style="color:#bd93f9">00.0</span><span style="color:#ff79c6">/</span>power<span style="color:#ff79c6">/</span>control
-</span></span><span style="display:flex;"><span>sleep <span style="color:#bd93f9">1</span>
-</span></span><span style="display:flex;"><span><span style="color:#6272a4"># change PCIe power control</span>
-</span></span><span style="display:flex;"><span>echo <span style="color:#ff79c6">-</span>n auto <span style="color:#ff79c6">&gt;</span> <span style="color:#ff79c6">/</span>sys<span style="color:#ff79c6">/</span>bus<span style="color:#ff79c6">/</span>pci<span style="color:#ff79c6">/</span>devices<span style="color:#ff79c6">/</span><span style="color:#bd93f9">0000</span>\:<span style="color:#bd93f9">00</span>\:<span style="color:#bd93f9">01.0</span><span style="color:#ff79c6">/</span>power<span style="color:#ff79c6">/</span>control
-</span></span><span style="display:flex;"><span>sleep <span style="color:#bd93f9">1</span>
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span><span style="color:#6272a4"># lock system form loading nvidia module</span>
-</span></span><span style="display:flex;"><span>mv <span style="color:#ff79c6">/</span>etc<span style="color:#ff79c6">/</span>modprobe<span style="color:#ff79c6">.</span>d<span style="color:#ff79c6">/</span>disable<span style="color:#ff79c6">-</span>nvidia<span style="color:#ff79c6">.</span>conf<span style="color:#ff79c6">.</span>disable <span style="color:#ff79c6">/</span>etc<span style="color:#ff79c6">/</span>modprobe<span style="color:#ff79c6">.</span>d<span style="color:#ff79c6">/</span>disable<span style="color:#ff79c6">-</span>nvidia<span style="color:#ff79c6">.</span>conf
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>modprobe -r nvidia_drm
+</span></span><span style="display:flex"><span>modprobe -r nvidia_uvm
+</span></span><span style="display:flex"><span>modprobe -r nvidia_modeset
+</span></span><span style="display:flex"><span>modprobe -r nvidia
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span># change NVIDIA card power control
+</span></span><span style="display:flex"><span>echo -n auto &gt; /sys/bus/pci/devices/0000\:01\:00.0/power/control
+</span></span><span style="display:flex"><span>sleep 1
+</span></span><span style="display:flex"><span># change PCIe power control
+</span></span><span style="display:flex"><span>echo -n auto &gt; /sys/bus/pci/devices/0000\:00\:01.0/power/control
+</span></span><span style="display:flex"><span>sleep 1
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span># lock system form loading nvidia module
+</span></span><span style="display:flex"><span>mv /etc/modprobe.d/disable-nvidia.conf.disable /etc/modprobe.d/disable-nvidia.conf
 </span></span></code></pre></div><h3 id="create-service-which-locks-gpu-on-shutdown">
   Create service which locks GPU on shutdown
   <a class="heading-link" href="#create-service-which-locks-gpu-on-shutdown">
@@ -439,17 +441,17 @@
     <span class="sr-only">Link to heading</span>
   </a>
 </h4>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>[Unit]
-</span></span><span style="display:flex;"><span>Description=Disables Nvidia GPU on OS shutdown
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>[Service]
-</span></span><span style="display:flex;"><span>Type=oneshot
-</span></span><span style="display:flex;"><span>RemainAfterExit=true
-</span></span><span style="display:flex;"><span>ExecStart=/bin/true
-</span></span><span style="display:flex;"><span>ExecStop=/bin/bash -c &#34;mv /etc/modprobe.d/lock-nvidia.conf.disable /etc/modprobe.d/lock-nvidia.conf || true&#34;
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>[Install]
-</span></span><span style="display:flex;"><span>WantedBy=multi-user.target
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>[Unit]
+</span></span><span style="display:flex"><span>Description=Disables Nvidia GPU on OS shutdown
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>[Service]
+</span></span><span style="display:flex"><span>Type=oneshot
+</span></span><span style="display:flex"><span>RemainAfterExit=true
+</span></span><span style="display:flex"><span>ExecStart=/bin/true
+</span></span><span style="display:flex"><span>ExecStop=/bin/bash -c &#34;mv /etc/modprobe.d/lock-nvidia.conf.disable /etc/modprobe.d/lock-nvidia.conf || true&#34;
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>[Install]
+</span></span><span style="display:flex"><span>WantedBy=multi-user.target
 </span></span></code></pre></div><h2 id="enabling">
   Enabling
   <a class="heading-link" href="#enabling">
@@ -458,32 +460,32 @@
   </a>
 </h2>
 <p>Reload systemd daemons and enable service:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-gdscript3" data-lang="gdscript3"><span style="display:flex;"><span>systemctl daemon<span style="color:#ff79c6">-</span>reload 
-</span></span><span style="display:flex;"><span>systemctl enable disable<span style="color:#ff79c6">-</span>nvidia<span style="color:#ff79c6">-</span>on<span style="color:#ff79c6">-</span>shutdown<span style="color:#ff79c6">.</span>service
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>systemctl daemon-reload 
+</span></span><span style="display:flex"><span>systemctl enable disable-nvidia-on-shutdown.service
 </span></span></code></pre></div><p>Now, after rebooting the system I ran</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span># chmod 755 enableGpu.sh disableGpu.sh
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span># chmod 755 enableGpu.sh disableGpu.sh
 </span></span></code></pre></div><p>and then, tested running</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>$ nvidia-smi 
-</span></span><span style="display:flex;"><span>NVIDIA-SMI has failed because it couldn&#39;t communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>$ nvidia-smi 
+</span></span><span style="display:flex"><span>NVIDIA-SMI has failed because it couldn&#39;t communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
 </span></span></code></pre></div><p>Now, the moment of truth, lets see how it goes afet running doing,</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span># ./enableGpu.sh
-</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>$ nvidia-smi 
-</span></span><span style="display:flex;"><span>Tue Nov 12 17:48:28 2019       
-</span></span><span style="display:flex;"><span>+-----------------------------------------------------------------------------+
-</span></span><span style="display:flex;"><span>| NVIDIA-SMI 430.50       Driver Version: 430.50       CUDA Version: N/A      |
-</span></span><span style="display:flex;"><span>|-------------------------------+----------------------+----------------------+
-</span></span><span style="display:flex;"><span>| GPU  Name        Persistence-M| Bus-Id        Disp.A | Volatile Uncorr. ECC |
-</span></span><span style="display:flex;"><span>| Fan  Temp  Perf  Pwr:Usage/Cap|         Memory-Usage | GPU-Util  Compute M. |
-</span></span><span style="display:flex;"><span>|===============================+======================+======================|
-</span></span><span style="display:flex;"><span>|   0  GeForce GTX 105...  Off  | 00000000:01:00.0 Off |                  N/A |
-</span></span><span style="display:flex;"><span>| N/A   56C    P0    N/A /  N/A |      0MiB /  4040MiB |      1%      Default |
-</span></span><span style="display:flex;"><span>+-------------------------------+----------------------+----------------------+
-</span></span><span style="display:flex;"><span>                                                                               
-</span></span><span style="display:flex;"><span>+-----------------------------------------------------------------------------+
-</span></span><span style="display:flex;"><span>| Processes:                                                       GPU Memory |
-</span></span><span style="display:flex;"><span>|  GPU       PID   Type   Process name                             Usage      |
-</span></span><span style="display:flex;"><span>|=============================================================================|
-</span></span><span style="display:flex;"><span>|  No running processes found                                                 |
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span># ./enableGpu.sh
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>$ nvidia-smi 
+</span></span><span style="display:flex"><span>Tue Nov 12 17:48:28 2019       
+</span></span><span style="display:flex"><span>+-----------------------------------------------------------------------------+
+</span></span><span style="display:flex"><span>| NVIDIA-SMI 430.50       Driver Version: 430.50       CUDA Version: N/A      |
+</span></span><span style="display:flex"><span>|-------------------------------+----------------------+----------------------+
+</span></span><span style="display:flex"><span>| GPU  Name        Persistence-M| Bus-Id        Disp.A | Volatile Uncorr. ECC |
+</span></span><span style="display:flex"><span>| Fan  Temp  Perf  Pwr:Usage/Cap|         Memory-Usage | GPU-Util  Compute M. |
+</span></span><span style="display:flex"><span>|===============================+======================+======================|
+</span></span><span style="display:flex"><span>|   0  GeForce GTX 105...  Off  | 00000000:01:00.0 Off |                  N/A |
+</span></span><span style="display:flex"><span>| N/A   56C    P0    N/A /  N/A |      0MiB /  4040MiB |      1%      Default |
+</span></span><span style="display:flex"><span>+-------------------------------+----------------------+----------------------+
+</span></span><span style="display:flex"><span>                                                                               
+</span></span><span style="display:flex"><span>+-----------------------------------------------------------------------------+
+</span></span><span style="display:flex"><span>| Processes:                                                       GPU Memory |
+</span></span><span style="display:flex"><span>|  GPU       PID   Type   Process name                             Usage      |
+</span></span><span style="display:flex"><span>|=============================================================================|
+</span></span><span style="display:flex"><span>|  No running processes found                                                 |
 </span></span></code></pre></div><p>Voilá! Now the GPU can be enabled or disable as needed</p>
 <h2 id="resources">
   Resources

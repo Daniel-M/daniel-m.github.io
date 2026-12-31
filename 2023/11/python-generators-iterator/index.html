@@ -30,7 +30,7 @@
 	<meta property="og:type" content="article">
 		<meta property="article:section" content="posts">
 		<meta property="article:published_time" content="2023-11-16T11:05:45-05:00">
-		<meta property="article:modified_time" content="2026-11-19T19:28:36-05:00">
+		<meta property="article:modified_time" content="2026-12-30T23:30:26-05:00">
 		<meta property="article:tag" content="Iterators">
 		<meta property="article:tag" content="Etl">
 
@@ -65,7 +65,7 @@
  
   
     
-    <link rel="stylesheet" href="/css/custom.min.235ef682c057b8d526cf2927a05ee1c85ab9db5415c890b38c0fddeef084b245.css" integrity="sha256-I172gsBXuNUmzyknoF7hyFq521QVyJCzjA/d7vCEskU=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="/css/custom.min.b16bc78f5ea700ac9fad0825697d54da922b2e6704aed009e989bc166ea18a2d.css" integrity="sha256-sWvHj16nAKyfrQglaX1U2pIrLmcErtAJ6Ym8Fm6hii0=" crossorigin="anonymous" media="screen" />
   
 
 
@@ -202,9 +202,11 @@
           </div>
           <ul class="tldr-list">
             
-              <li>Generators yield values lazily, so large data can stream through limited memory.</li>
+              <li>Why I use Python generators to process data in memory-constrained environments.</li>
             
-              <li>Any class with <code>__iter__</code> and <code>__next__</code> works as an iterator and raises <code>StopIteration</code> at the end.</li>
+              <li>How <code>yield</code>, <code>next()</code>, and <code>StopIteration</code> work in generator functions.</li>
+            
+              <li>Building custom generator classes with <code>__iter__</code> and <code>__next__</code>.</li>
             
           </ul>
         </aside>
@@ -240,32 +242,32 @@
 </h2>
 <p>In few words, a generator function is a function that returns a <em>generator iterator</em> object. It looks like a regular function but instead of mere <code>return</code> statements we use the <code>yield</code> statement. Each time we call the <code>next()</code> method of the generator &ndash; for instance, within a for loop &ndash; the generator resumes execution from where it left after <code>yield</code> was called, just as described above.</p>
 <p>We will understand it better considering the following example of a simple generator function,</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>def get_powers(array):
-</span></span><span style="display:flex;"><span>    for element in array:
-</span></span><span style="display:flex;"><span>        yield element*element
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>def get_powers(array):
+</span></span><span style="display:flex"><span>    for element in array:
+</span></span><span style="display:flex"><span>        yield element*element
 </span></span></code></pre></div><p>This defines a <strong>generator function</strong>. The <strong>generator iterator</strong> can be obtained as</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>it = get_powers([2,3,4])
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>it = get_powers([2,3,4])
 </span></span></code></pre></div><p>This is, the function that returns a <strong>generator iterator</strong> is a <strong>generator function</strong>, in our example the generator iterator is <code>it</code>, the generator function is <code>get_powers</code>. We can perform iterations of <code>it</code> by calling <code>next()</code> on our generator</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>&gt;&gt;&gt; next(it)
-</span></span><span style="display:flex;"><span>4
-</span></span><span style="display:flex;"><span>&gt;&gt;&gt; next(it)
-</span></span><span style="display:flex;"><span>9
-</span></span><span style="display:flex;"><span>&gt;&gt;&gt; next(it)
-</span></span><span style="display:flex;"><span>16
-</span></span><span style="display:flex;"><span>&gt;&gt;&gt; next(it)
-</span></span><span style="display:flex;"><span>---------------------------------------------------------------------------
-</span></span><span style="display:flex;"><span>StopIteration                             Traceback (most recent call last)
-</span></span><span style="display:flex;"><span>&lt;ipython-input-29-bc1ab118995a&gt; in &lt;module&gt;
-</span></span><span style="display:flex;"><span>----&gt; 1 next(it)
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>StopIteration:
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>&gt;&gt;&gt; next(it)
+</span></span><span style="display:flex"><span>4
+</span></span><span style="display:flex"><span>&gt;&gt;&gt; next(it)
+</span></span><span style="display:flex"><span>9
+</span></span><span style="display:flex"><span>&gt;&gt;&gt; next(it)
+</span></span><span style="display:flex"><span>16
+</span></span><span style="display:flex"><span>&gt;&gt;&gt; next(it)
+</span></span><span style="display:flex"><span>---------------------------------------------------------------------------
+</span></span><span style="display:flex"><span>StopIteration                             Traceback (most recent call last)
+</span></span><span style="display:flex"><span>&lt;ipython-input-29-bc1ab118995a&gt; in &lt;module&gt;
+</span></span><span style="display:flex"><span>----&gt; 1 next(it)
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>StopIteration:
 </span></span></code></pre></div><p>Which can be also achieved if we ran</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>&gt;&gt;&gt; it.__next__()
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>&gt;&gt;&gt; it.__next__()
 </span></span></code></pre></div><p>Notice that once the iterator runs out of yield statements a <code>StopIteration</code> error is raised. We can capture this exception to stop iterating over the iterator values as needed.</p>
 <p>The usefulness of iterators is trulyseen in loops, for instance</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>it = get_powers([5,6,7])
-</span></span><span style="display:flex;"><span>for el in it:
-</span></span><span style="display:flex;"><span>    print(el)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>it = get_powers([5,6,7])
+</span></span><span style="display:flex"><span>for el in it:
+</span></span><span style="display:flex"><span>    print(el)
 </span></span></code></pre></div><p>The for automatically intercepts the end of iteration for us (since the iterator is compliant with the <code>__next__</code> and <code>StopIteration</code> expected by the for)</p>
 <h2 id="class-generators">
   Class Generators
@@ -275,37 +277,37 @@
   </a>
 </h2>
 <p>Now that we have seen how generator iterators and functions work, lets try something more refined. We can use classes as generators too. Take a look a the following example</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>class Spell:
-</span></span><span style="display:flex;"><span>    def __init__(self, word):
-</span></span><span style="display:flex;"><span>        self.word = word
-</span></span><span style="display:flex;"><span>        self.char_size = len(word)
-</span></span><span style="display:flex;"><span>        self.index = -1
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>    def __iter__(self):
-</span></span><span style="display:flex;"><span>        return self
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>    def __next__(self):
-</span></span><span style="display:flex;"><span>        if self.index == self.char_size - 1:
-</span></span><span style="display:flex;"><span>            raise StopIteration
-</span></span><span style="display:flex;"><span>        self.index +=1
-</span></span><span style="display:flex;"><span>        return self.word[self.index]
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>class Spell:
+</span></span><span style="display:flex"><span>    def __init__(self, word):
+</span></span><span style="display:flex"><span>        self.word = word
+</span></span><span style="display:flex"><span>        self.char_size = len(word)
+</span></span><span style="display:flex"><span>        self.index = -1
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>    def __iter__(self):
+</span></span><span style="display:flex"><span>        return self
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>    def __next__(self):
+</span></span><span style="display:flex"><span>        if self.index == self.char_size - 1:
+</span></span><span style="display:flex"><span>            raise StopIteration
+</span></span><span style="display:flex"><span>        self.index +=1
+</span></span><span style="display:flex"><span>        return self.word[self.index]
 </span></span></code></pre></div><p>So when we run,</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>r = Spell(&#34;hello world!&#34;)
-</span></span><span style="display:flex;"><span>for c in r:
-</span></span><span style="display:flex;"><span>    print(c)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>r = Spell(&#34;hello world!&#34;)
+</span></span><span style="display:flex"><span>for c in r:
+</span></span><span style="display:flex"><span>    print(c)
 </span></span></code></pre></div><p>We get as a result,</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-fallback" data-lang="fallback"><span style="display:flex;"><span>h
-</span></span><span style="display:flex;"><span>e
-</span></span><span style="display:flex;"><span>l
-</span></span><span style="display:flex;"><span>l
-</span></span><span style="display:flex;"><span>o
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>w
-</span></span><span style="display:flex;"><span>o
-</span></span><span style="display:flex;"><span>r
-</span></span><span style="display:flex;"><span>l
-</span></span><span style="display:flex;"><span>d
-</span></span><span style="display:flex;"><span>!
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#282a36;tab-size:4;-webkit-text-size-adjust:none"><code class="language-fallback" data-lang="fallback"><span style="display:flex"><span>h
+</span></span><span style="display:flex"><span>e
+</span></span><span style="display:flex"><span>l
+</span></span><span style="display:flex"><span>l
+</span></span><span style="display:flex"><span>o
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>w
+</span></span><span style="display:flex"><span>o
+</span></span><span style="display:flex"><span>r
+</span></span><span style="display:flex"><span>l
+</span></span><span style="display:flex"><span>d
+</span></span><span style="display:flex"><span>!
 </span></span></code></pre></div><p>Thus we have defined a class that behaves as a generator too. This is thanks to defining the methods <code>__iter__</code> and <code>__next__</code>, and also <code>StopIteration</code> is raised when the generator runs out of elements. This makes the class compliant as a generator iterator.</p>
 <h2 id="final-remarks">
   Final remarks
